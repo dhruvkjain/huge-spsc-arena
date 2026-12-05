@@ -1,0 +1,56 @@
+[package]
+name = "huge-spsc-arena"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Huge-page backed SPSC slot arena with a LIFO hot cache"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+libc = "0.2"
+core_affinity = "0.8"
+
+[dev-dependencies]
+criterion = { version = "0.5", features = ["html_reports"] }
+hdrhistogram = "7"
+dhat = "0.3"
+
+# Gungraun replaces iai-callgrind. It only runs on Linux and needs the
+# `gungraun-runner` binary plus valgrind installed.
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+gungraun = "0.20"
+
+[features]
+default = []
+# Proof that the hot path performs zero heap allocations (dhat global allocator).
+dhat-heap = []
+# Per-slot generation checks for double-free / use-after-free (future work hook).
+checked = []
+# mbind/set_mempolicy helpers and the NUMA example.
+numa = []
+# Use MADV_HUGEPAGE / MADV_COLLAPSE when MAP_HUGETLB is unavailable.
+thp-fallback = []
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+[profile.bench]
+lto = "thin"
+codegen-units = 1
+
+[[bench]]
+name = "churn"
+harness = false
+
+[[bench]]
+name = "throughput"
+harness = false
+
+[[bench]]
+name = "handoff_latency"
+harness = false
+
+[[bench]]
+name = "instructions"
+harness = false
