@@ -1,16 +1,19 @@
 # Benchmark results
 
-**Live site:** <https://dhruvkjain.github.io/huge-spsc-arena/> — `index.html` is
+**Live site:** <https://dhruvkjain.github.io/huge-spsc-arena/>, `index.html` is
 the landing page and every Criterion report below is browsable from there. The
 site is published from this directory by
 [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) on every push to
 `main` that touches `benchmark-results/` (or manually via **Actions → Run
 workflow**).
 
-Generated on 2026-12-05 (WSL2/Windows), 2026-12-06 (native Linux THP) and
-2026-12-07 (native Linux, explicit 2 MiB huge pages) from the current tree.
+Generated on (WSL2/Windows), (native Linux THP) and (native Linux, explicit 2 MiB huge pages) from the current tree.
+
 Criterion 0.5 (plotters backend), gungraun 0.20.1 + valgrind 3.18.1 (WSL2) /
 3.25.1 (Linux), hyperfine 2.0.0, cargo-flamegraph 0.6.15 + perf 7.3.7 (Linux).
+
+<br/>
+<br/>
 
 ## Where the plots are
 
@@ -37,6 +40,11 @@ Criterion 0.5 (plotters backend), gungraun 0.20.1 + valgrind 3.18.1 (WSL2) /
 `handoff_latency` is intentionally a plain hdrhistogram loop, so it emits text,
 not Criterion plots. Numbers are below.
 
+
+<br/>
+<br/>
+
+
 ## Environment
 
 - **Linux (native Arch, explicit huge pages)**: same box as below, rustc
@@ -55,7 +63,12 @@ not Criterion plots. Numbers are below.
 
 Criterion settings: 3 s warm-up, 5 s measurement, 100 samples.
 
-## Criterion results
+
+<br/>
+<br/>
+
+
+## Benchmark results
 
 ### Linux (native Arch) + explicit 2 MiB huge pages (`nr_hugepages=16`)
 
@@ -172,6 +185,10 @@ drain. The marginal cost of the other 31 freed indices is ~814 instructions on
 Linux (~26 instructions per slot), and only 4 last-level accesses per call: the
 hot path stays on the ring cell and the cached cursors, never touching payloads.
 
+
+<br/>
+<br/>
+
 ## Mapping backend sweep
 
 | pool / flags | reported kind | result |
@@ -184,6 +201,10 @@ Both boxes were checked through all available paths: with a reserved pool the
 arena reports `HugePages`; with the pool empty and `--features thp-fallback` it
 reports `Transparent`; with the pool empty and no feature it reports
 `Anonymous`. The huge-page pool is not persistent across reboots.
+
+
+<br/>
+<br/>
 
 ## Reproduce
 
@@ -227,6 +248,10 @@ with the same layout. Gungraun writes Callgrind files; inspect them with
 `callgrind_annotate <file>.out` or KCachegrind — gungraun's default Callgrind
 tool does not emit graphs itself.
 
+
+<br/>
+<br/>
+
 ## Publishing the site
 
 The site is plain static HTML — no build step. [`index.html`](index.html) is the
@@ -242,10 +267,3 @@ python3 -m http.server 8000 --directory benchmark-results
 GitHub setup (one time): **Settings → Pages → Build and deployment → Source =
 GitHub Actions**. After that, `.github/workflows/pages.yml` deploys on pushes
 that change `benchmark-results/`, or run it manually from the Actions tab.
-
-Benchmarks are deliberately **not** run on GitHub-hosted runners: shared vCPUs,
-no control over the huge-page pool, and noisy neighbours make the numbers
-meaningless. Run them locally, copy `target/criterion/` into the matching
-environment folder, and push — the deployment takes care of the rest. For
-automatic refresh, point the same workflow at a self-hosted runner on the
-measurement machine.

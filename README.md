@@ -208,21 +208,20 @@ cargo +nightly miri test        # nightly; the anonymous backend only
 
 ### Results
 
-**Browsable report site:** <https://dhruvkjain.github.io/huge-spsc-arena/> 
+**Browsable report site:** <https://dhruvkjain.github.io/huge-spsc-arena/>
 deployed automatically from `benchmark-results/` by GitHub Pages.
 
 The native Linux runs (explicit 2 MiB huge pages and transparent huge
 pages), WSL2 (explicit 2 MiB huge pages) and Windows (aligned anonymous) runs,
 including generated Criterion PDF/mean/median/slope plots, hyperfine timings,
 flamegraphs and Callgrind profiles, are checked in under
-[`benchmark-results/`](benchmark-results/README.md). 
+[`benchmark-results/`](benchmark-results/README.md).
 
-Open `benchmark-results/index.html` locally, or the live site above, for the full
-report. 
-The raw Criterion summaries live at
+Open `benchmark-results/index.html` locally, or the live site above, for the
+full report. The raw Criterion summaries live at
 `benchmark-results/linux-hugepages/criterion/report/index.html`,
 `benchmark-results/linux-thp/criterion/report/index.html`,
-`/benchmark-results/windows-anonymous/report/index.html` and
+`benchmark-results/windows-anonymous/criterion/report/index.html` and
 `benchmark-results/wsl2-hugepages/criterion/report/index.html`.
 
 
