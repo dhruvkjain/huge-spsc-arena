@@ -1,0 +1,27 @@
+==541995== Callgrind, a call-graph generating cache profiler
+==541995== Copyright (C) 2002-2017, and GNU GPL'd, by Josef Weidendorfer et al.
+==541995== Using Valgrind-3.25.1 and LibVEX; rerun with -h for copyright info
+==541995== Command: /home/dhruvkjain/codes/huge-spsc-arena/target/release/build/huge-spsc-arena/cd0d0bc2e7204299/out/instructions-cd0d0bc2e7204299 --gungraun-run d:d:000000 00000 00001 00000
+==541995== Parent PID: 541991
+==541995== 
+--541995-- warning: L3 cache found, using its data for the LL simulation.
+==541995== For interactive control, run 'callgrind_control -h'.
+==541995== 
+==541995== Events    : Ir Dr Dw I1mr D1mr D1mw ILmr DLmr DLmw
+==541995== Collected : 1948 470 366 40 0 3 39
+==541995== 
+==541995== I   refs:      1,948
+==541995== I1  misses:       40
+==541995== LLi misses:       39
+==541995== I1  miss rate:  2.05%
+==541995== LLi miss rate:  2.00%
+==541995== 
+==541995== D   refs:        836  (470 rd + 366 wr)
+==541995== D1  misses:        3  (  0 rd +   3 wr)
+==541995== LLd misses:        0  (  0 rd +   0 wr)
+==541995== D1  miss rate:   0.4% (0.0%   + 0.8%  )
+==541995== LLd miss rate:   0.0% (0.0%   + 0.0%  )
+==541995== 
+==541995== LL refs:          43  ( 40 rd +   3 wr)
+==541995== LL misses:        39  ( 39 rd +   0 wr)
+==541995== LL miss rate:    1.4% (1.6%   + 0.0%  )

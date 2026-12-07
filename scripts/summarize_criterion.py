@@ -45,7 +45,7 @@ def main() -> int:
         throughput = bench.get("throughput") or {}
         batch = int(throughput.get("Elements", 1) or 1)
         per_elem = median / batch
-        m_elem_s = batch * 1e9 / median if median else 0.0
+        m_elem_s = batch * 1e3 / median if median else 0.0
 
         rows.append((bench["group_id"], bench["function_id"], batch, median, mean, ci, per_elem, m_elem_s))
 

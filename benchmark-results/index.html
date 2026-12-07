@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>huge-spsc-arena — benchmark results</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel-2: #1c2129;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --accent-2: #3fb950;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  .wrap { width: min(1100px, calc(100% - 40px)); margin: 0 auto; }
+  header { padding: 64px 0 40px; border-bottom: 1px solid var(--border); }
+  h1 { margin: 0 0 8px; font-size: clamp(2rem, 5vw, 3rem); letter-spacing: -0.03em; }
+  h1 code { font-family: var(--mono); color: var(--accent); }
+  .tagline { margin: 0; color: var(--muted); font-size: 1.1rem; max-width: 70ch; }
+  .hero-links { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn {
+    display: inline-block; padding: 9px 16px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--panel);
+    color: var(--text); text-decoration: none; font-size: 0.92rem;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.primary { background: #1f6feb; border-color: #1f6feb; }
+  .btn.primary:hover { background: #388bfd; color: #fff; }
+  main { padding: 40px 0 80px; }
+  section { margin-bottom: 56px; }
+  h2 { font-size: 1.45rem; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .sub { margin: 0 0 20px; color: var(--muted); }
+  .scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.93rem; min-width: 640px; }
+  th, td { padding: 10px 14px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { background: var(--panel-2); color: var(--muted); font-weight: 600; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: var(--panel); }
+  td.best { color: var(--accent-2); font-weight: 600; }
+  code { font-family: var(--mono); font-size: 0.9em; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px 22px;
+  }
+  .card h3 { margin: 0 0 2px; font-size: 1.05rem; }
+  .card .meta { margin: 0 0 14px; color: var(--muted); font-size: 0.85rem; }
+  .card ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .card ul a {
+    display: inline-block; padding: 5px 10px; border-radius: 999px;
+    border: 1px solid var(--border); color: var(--text);
+    text-decoration: none; font-size: 0.83rem;
+  }
+  .card ul a:hover { border-color: var(--accent); color: var(--accent); }
+  .note {
+    border-left: 3px solid var(--accent); background: var(--panel);
+    padding: 12px 16px; border-radius: 0 8px 8px 0; color: var(--muted);
+    font-size: 0.9rem;
+  }
+  footer { border-top: 1px solid var(--border); padding: 24px 0 48px; color: var(--muted); font-size: 0.85rem; }
+  footer a { color: var(--accent); text-decoration: none; }
+  @media (max-width: 640px) { header { padding-top: 40px; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1><code>huge-spsc-arena</code> benchmark results</h1>
+    <p class="tagline">
+      Throughput, tail latency and deterministic instruction counts for a lock-free
+      SPSC slot arena backed by explicit 2&nbsp;MiB huge pages, transparent huge
+      pages, or an aligned anonymous mapping.
+    </p>
+    <div class="hero-links">
+      <a class="btn primary" href="https://github.com/dhruvkjain/huge-spsc-arena">Source on GitHub</a>
+      <a class="btn" href="https://github.com/dhruvkjain/huge-spsc-arena/blob/main/benchmark-results/README.md">Full report (Markdown)</a>
+      <a class="btn" href="#environments">Browse reports</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section id="throughput">
+    <h2>Median cost per slot</h2>
+    <p class="sub">
+      Criterion 0.5, 3&nbsp;s warm-up + 5&nbsp;s measurement, 100 samples, pinned to
+      one core with <code>taskset -c 2</code> on Linux/WSL2. Lower is better;
+      the fastest result in each row is highlighted.
+    </p>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>benchmark</th>
+            <th>Linux · 2&nbsp;MiB huge pages</th>
+            <th>Linux · THP</th>
+            <th>WSL2 · 2&nbsp;MiB huge pages</th>
+            <th>Windows · anonymous</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><code>churn/alloc_free_one</code></td><td class="best">14.59 ns</td><td>14.70 ns</td><td>18.05 ns</td><td>22.56 ns</td></tr>
+          <tr><td><code>churn/alloc_free_batch32</code> <span style="color:var(--muted)">(per element)</span></td><td class="best">6.91 ns</td><td>7.41 ns</td><td>8.79 ns</td><td>9.43 ns</td></tr>
+          <tr><td><code>throughput/batch_1</code></td><td class="best">17.57 ns</td><td>18.72 ns</td><td>21.67 ns</td><td>28.67 ns</td></tr>
+          <tr><td><code>throughput/batch_8</code></td><td class="best">8.06 ns</td><td>8.46 ns</td><td>9.27 ns</td><td>11.34 ns</td></tr>
+          <tr><td><code>throughput/batch_32</code></td><td class="best">7.04 ns</td><td>7.37 ns</td><td>8.17 ns</td><td>9.45 ns</td></tr>
+          <tr><td><code>throughput/batch_128</code></td><td class="best">6.74 ns</td><td>7.10 ns</td><td>7.93 ns</td><td>9.17 ns</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note" style="margin-top:16px">
+      Native Linux with explicit 2&nbsp;MiB huge pages is the fastest configuration,
+      narrowly ahead of the THP fallback and clearly ahead of WSL2 and Windows.
+      Batching pays off up to 32–128 slots: most slots come from the thread-local
+      LIFO cache, so the ring is touched only once per cache refill.
+    </p>
+  </section>
+
+  <section id="latency">
+    <h2>Tail latency · <code>handoff_latency</code>, batch 32</h2>
+    <p class="sub">
+      One million <code>alloc_batch(32)</code> + <code>free_batch(32)</code>
+      round trips on a single thread, recorded with hdrhistogram.
+    </p>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr><th>environment</th><th>p50</th><th>p99</th><th>p99.9</th><th>max</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Linux · explicit huge pages</td><td class="best">231 ns</td><td>278 ns</td><td class="best">340 ns</td><td>120.8 µs</td></tr>
+          <tr><td>Linux · THP</td><td class="best">231 ns</td><td class="best">274 ns</td><td>380 ns</td><td class="best">22.8 µs</td></tr>
+          <tr><td>WSL2 · huge pages</td><td>236 ns</td><td>307 ns</td><td>417 ns</td><td>106 µs</td></tr>
+          <tr><td>Windows · anonymous</td><td>300 ns</td><td>1100 ns</td><td>1200 ns</td><td>355 µs</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note" style="margin-top:16px">
+      <code>max</code> varies widely between runs (up to 3&nbsp;ms has been observed);
+      the outliers are scheduler preemptions, not arena work. This benchmark
+      measures the local churn path on one thread, not a cross-core hand-off.
+    </p>
+  </section>
+
+  <section id="environments">
+    <h2>Browse the raw reports</h2>
+    <p class="sub">
+      Each report was generated locally with Criterion and checked into the
+      repository. <code>report/index.html</code> links every per-case PDF, mean,
+      median, slope and regression plot.
+    </p>
+
+    <div class="grid">
+      <div class="card">
+        <h3>Linux · explicit 2&nbsp;MiB huge pages</h3>
+        <p class="meta">2026-12-07 · <code>nr_hugepages=16</code>, <code>MAP_HUGETLB</code></p>
+        <ul>
+          <li><a href="linux-hugepages/criterion/report/index.html">Summary</a></li>
+          <li><a href="linux-hugepages/criterion/churn/report/index.html">Churn</a></li>
+          <li><a href="linux-hugepages/criterion/throughput/report/index.html">Throughput</a></li>
+          <li><a href="https://github.com/dhruvkjain/huge-spsc-arena/blob/main/benchmark-results/linux-hugepages/summary.md">Text summary</a></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>Linux · transparent huge pages</h3>
+        <p class="meta">2026-12-06 · <code>--features thp-fallback</code></p>
+        <ul>
+          <li><a href="linux-thp/criterion/report/index.html">Summary</a></li>
+          <li><a href="linux-thp/criterion/churn/report/index.html">Churn</a></li>
+          <li><a href="linux-thp/criterion/throughput/report/index.html">Throughput</a></li>
+          <li><a href="linux-thp/flamegraph-throughput.svg">Flamegraph · throughput</a></li>
+          <li><a href="linux-thp/flamegraph-handoff-latency.svg">Flamegraph · latency</a></li>
+          <li><a href="https://github.com/dhruvkjain/huge-spsc-arena/blob/main/benchmark-results/linux-thp/hyperfine-basic.md">hyperfine</a></li>
+          <li><a href="https://github.com/dhruvkjain/huge-spsc-arena/tree/main/benchmark-results/linux-thp/gungraun">Callgrind</a></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>WSL2 · explicit 2&nbsp;MiB huge pages</h3>
+        <p class="meta">2026-12-05 · <code>vm.nr_hugepages=16</code></p>
+        <ul>
+          <li><a href="wsl2-hugepages/criterion/report/index.html">Summary</a></li>
+          <li><a href="wsl2-hugepages/criterion/churn/report/index.html">Churn</a></li>
+          <li><a href="wsl2-hugepages/criterion/throughput/report/index.html">Throughput</a></li>
+          <li><a href="https://github.com/dhruvkjain/huge-spsc-arena/tree/main/benchmark-results/wsl2-hugepages/gungraun">Callgrind</a></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>Windows · aligned anonymous</h3>
+        <p class="meta">2026-12-05 · MSVC, 2&nbsp;MiB-aligned fallback</p>
+        <ul>
+          <li><a href="windows-anonymous/criterion/report/index.html">Summary</a></li>
+          <li><a href="windows-anonymous/criterion/churn/report/index.html">Churn</a></li>
+          <li><a href="windows-anonymous/criterion/throughput/report/index.html">Throughput</a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="accuracy">
+    <h2>A note on accuracy</h2>
+    <p class="sub">
+      These are microbenchmarks from a single machine, not a controlled lab.
+      Treat the absolute numbers as indicative and compare within a row, not
+      across hardware. Criterion reports include confidence intervals and the
+      per-case plots show run-to-run variance.
+    </p>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    Generated from
+    <a href="https://github.com/dhruvkjain/huge-spsc-arena">dhruvkjain/huge-spsc-arena</a>
+    · deployed with GitHub Pages.
+  </div>
+</footer>
+
+</body>
+</html>
