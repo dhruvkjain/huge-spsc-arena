@@ -42,46 +42,16 @@ freer.flush();
 second producer/consumer pair, so it panics instead of silently violating the
 SPSC contract. Create a fresh arena per pipeline or per benchmark case.
 
+
 <br/>
 <br/>
 
-## Layout
 
-Arena geometry (default 256 pages = 512 MiB):
+## Architecture
 
-```text
-arena
-+-- page 0   (2 MiB): slots 0 .. 511        (4 KiB per slot)
-+-- page 1   (2 MiB): slots 512 .. 1023
-+-- ...
-+-- page 255 (2 MiB): slots 130560 .. 131071
-```
-
-Index flow between the two threads (payloads never move):
-
-```text
-   allocator thread (producer)                     freer thread (consumer)
-       alloc() / alloc_batch(n)                    free() / free_batch(..)
-             |                                               |
-             v                                               v
-   +--------------------+                          +--------------------+
-   |  local LIFO cache  |                          |       Freer        |
-   |     (32 slots)     |                          |  push freed index  |
-   +--------------------+                          +--------------------+
-             ^                                               |
-             |  drain <= 32 indices                          | push index
-             |                                               v
-   +--------------------------------------------------------------------+
-   |          IndexRing: bounded SPSC FIFO of u32 slot indices          |
-   +--------------------------------------------------------------------+
-             |
-             |  SlotId -> Arena::slot() / slot_mut()
-             v
-   +--------------------------------------------------------------------+
-   |      Arena region: 256 x 2 MiB pages, split into 4 KiB slots       |
-   |        payload bytes live here; only indices cross threads         |
-   +--------------------------------------------------------------------+
-```
+<p align="center">
+<img width="1954" height="1274" alt="image" src="https://github.com/user-attachments/assets/62645bee-55bb-4169-b6c5-29ac869c3ced" />
+</p>
 
 Crate and module map (one library crate):
 
